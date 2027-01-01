@@ -60,8 +60,7 @@ class TextToMusic:
 
         `variants_num` (1-10, default 1) generates that many distinct music
         variants in one request; the result's `audio` gets one entry per
-        variant. Cost scales linearly, and values above 1 are never covered
-        by the free trial.
+        variant. Cost scales linearly.
 
         `stems=True` (free of charge) also splits the generated music into
         drums/bass/vocals/other — the result gains a `stems` list (looked up

@@ -862,8 +862,7 @@ def _add_variants(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--variants", type=int, default=None,
         help="How many distinct variants to generate in one request, 1-10 "
-             "(default 1). Cost scales linearly, and values above 1 are never "
-             "covered by the free trial. Values above 1 force async and write "
+             "(default 1). Cost scales linearly. Values above 1 force async and write "
              "one indexed file per variant (output.0.ext, output.1.ext, ...) "
              "instead of a single --output.",
     )

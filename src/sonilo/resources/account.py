@@ -15,9 +15,9 @@ class Account:
 
     def services(self) -> AccountServices:
         """Plan limits, available services and — for self-serve accounts —
-        the free-trial allowance under `trial`. Read
-        `trial[service]["remaining"]` before a generation call to degrade
-        gracefully instead of hitting a 402 `trial_exhausted`. Still a plain
+        free calls per service under `trial`. Those are not offered at the
+        moment, so `remaining` is normally 0; the call is then paid from the
+        balance, so do not skip it for that reason. Still a plain
         dict at runtime; AccountServices is a typing aid, not a model."""
         return cast(AccountServices, self._client._get_json("/v1/account/services"))
 

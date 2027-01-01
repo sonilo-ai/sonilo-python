@@ -139,8 +139,7 @@ with its own title. It's an async-only option, same as `output_format`:
 `video_to_music`, auto-selecting async when it's above 1 (an explicit
 non-async `mode` alongside `variants_num > 1` raises `SoniloError` locally,
 same as the other async-only options above). Cost scales linearly —
-`variants_num=3` costs three times a single-variant request — and values
-above 1 are never covered by the free trial.
+`variants_num=3` costs three times a single-variant request.
 
 ```python
 result = client.text_to_music.generate_async(
@@ -421,8 +420,8 @@ The background bed is rebuilt either way, so `ducking` behaves the same.
 
 Source videos may be
 at most 300 seconds long, and billing is per language: a 3-language call
-costs three times as much as one. Dubbing's one free run is a 15-second
-preview — see [Free trial](#free-trial).
+costs three times as much as one. The free credit for new accounts does not
+cover it — see [Free credit](#free-credit).
 
 The SDK's default wait is `DEFAULT_WAIT_TIMEOUT` (2700 seconds), but the
 dubbing pipeline can take much longer than that — especially with several
@@ -521,7 +520,8 @@ server owns that list, exactly as it does for dubbing.
 Source videos may be at most 300 seconds long and 300 MB. Billing is per second
 of video multiplied by the number of target languages at $0.001/second, a
 transcript-only request counts as one language, and billing has a 10-second
-floor. Self-serve accounts get 2 free calls — see [Free trial](#free-trial).
+floor. The free credit for new accounts does not cover it — see
+[Free credit](#free-credit).
 
 ```python
 from sonilo import Sonilo
@@ -698,30 +698,20 @@ result.save("audio.wav")  # video-to-sfx returns the generated audio only
 task keeps running server-side and can still be polled afterwards. Result URLs
 are presigned and expire; download promptly or re-fetch via `tasks.get`.
 
-## Free trial
+## Free credit
 
-Accounts created through self-serve signup start with free runs on most
-endpoints — no card required:
+Sign up at [platform.sonilo.com](https://platform.sonilo.com) with a verified
+email and $1 is added to your balance, no card needed. Once per person; limits
+apply.
 
-| Free runs | Endpoints |
-| --- | --- |
-| 2 each | text-to-music, text-to-sfx, audio-ducking, video-analysis, proofread |
-| 1 each | video-to-music, video-to-sfx, video-to-video-music, video-to-video-sfx, video-to-sound, video-to-video-sound |
-| 1, as a 15-second preview | dubbing |
+Until you add money, the credit works for music and sound effects, including
+combined sound and audio ducking. It does not cover video translation
+(`dubbing`), `proofread` or `video-analysis`: those calls return a `402` with the code
+`free_credit_model`, and nothing is charged.
 
-Dubbing bills `video duration × number of languages`, so its free run is a
-preview rather than a full call: the first single-language call without
-scripts translates only the first 15 seconds of the video, at no charge, and
-the result's `trial_preview` says so and quotes what the whole video would
-cost (`full_video_cost_usd`). Several languages, scripts, and every call
-after that are billed.
-
-Once an endpoint's free runs are used up, calls to it bill at the normal rate.
-
-The table above is the current default. Read the live numbers from
-`account.services()` rather than hard-coding them — see [Account](#account)
-below, and [Errors](#errors) for what a spent trial looks like at the call
-site.
+There are no free calls per endpoint. Every call is paid from your balance. See
+[Balance and free credit](https://platform.sonilo.com/usage-and-entitlements) for the
+current rules.
 
 ## Account
 
@@ -730,19 +720,19 @@ client.account.services()
 client.account.usage(days=7)
 ```
 
-`services()["trial"]` reports the free-trial allowance per service, so an
-integration can degrade gracefully *before* a call fails:
+`services()["trial"]` counts free calls per service:
 
 ```python
 quota = client.account.services().get("trial", {}).get("text_to_music")
-if quota and quota["remaining"] == 0:
-    # Prompt for a payment method instead of firing a call that will 402.
-    print(f"Free trial spent ({quota['used']}/{quota['granted']}).")
+# {"granted": 0, "used": 0, "remaining": 0}
 ```
 
+Free calls are not offered at the moment, so `remaining` is normally 0. That
+does not mean a call will fail: it is paid from your balance. Don't skip a call
+because `remaining` is 0; handle the `402` instead (see [Errors](#errors)).
+
 `trial` is present only for self-serve accounts, so always treat it as
-optional; a service missing from the map has no trial allowance rather than
-an unlimited one. `AccountServices` and `TrialQuota` are exported as
+optional. `AccountServices` and `TrialQuota` are exported as
 `TypedDict`s for type checking — the return value is a plain `dict` at
 runtime.
 
@@ -761,7 +751,7 @@ Every `APIError` also carries `.status_code`, `.body` (the parsed response),
 (the validation detail list on a 422), in addition to any subclass-specific
 attributes above.
 
-### The three 402s
+### The 402s
 
 A `402` is not one condition. Branch on the class (or equivalently on
 `.code`), never on the message text:
@@ -772,13 +762,15 @@ from sonilo import PaymentRequiredError, TrialExhaustedError
 try:
     client.text_to_music.generate(prompt="lofi", duration=30)
 except TrialExhaustedError:
-    # code: "trial_exhausted" — the free trial for this service is spent and
-    # the account has never been funded. Prompt for a payment method; a retry
-    # can never succeed.
+    # code: "trial_exhausted" — free calls were on for this service, they are
+    # used up, and the account has never been funded. Prompt for a payment
+    # method; a retry can never succeed. Not returned while free calls are off.
     ...
 except PaymentRequiredError as exc:
-    # code: "insufficient_balance" — a funded wallet ran dry. Add balance and
+    # code: "insufficient_balance" — the balance is too low. Add money and
     # retry the same request.
+    # code: "free_credit_model" — the free credit for new accounts does not
+    # cover this endpoint. Nothing was charged; add money to use it.
     # code: "payment_required" — anything else, e.g. a suspended account.
     print(exc.code)
 ```

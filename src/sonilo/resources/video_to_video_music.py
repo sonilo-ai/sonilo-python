@@ -39,7 +39,7 @@ class VideoToVideoMusic:
         """`variants_num` (1-10, default 1) generates that many distinct
         scored videos in one request; the result's `videos` gets one entry
         per variant, and `video` stays an alias for `videos[0]`. Cost scales
-        linearly, and values above 1 are never covered by the free trial.
+        linearly.
         This endpoint is always async, so there is no mode to auto-select.
 
         `prompt_influence` (0-1, API default 0.5) sets how strongly the
