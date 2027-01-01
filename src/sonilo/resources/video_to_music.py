@@ -88,8 +88,7 @@ class VideoToMusic:
 
         `variants_num` (1-10, default 1) generates that many distinct music
         variants in one request; the result's `audio` gets one entry per
-        variant. Cost scales linearly, and values above 1 are never covered
-        by the free trial.
+        variant. Cost scales linearly.
 
         `prompt_influence` (0-1, API default 0.5) sets how strongly the
         generated music follows the prompt: lower values let the video lead;

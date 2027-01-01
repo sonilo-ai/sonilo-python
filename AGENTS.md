@@ -128,8 +128,8 @@ analysis 480 s; audio ducking 360 s per input; dubbing and proofread 300 s.
 | Class | Status / code | What to do |
 |---|---|---|
 | `AuthenticationError` | 401 | Key invalid, revoked or expired; replace it or `sonilo login` again |
-| `TrialExhaustedError` | 402 `trial_exhausted` | Free runs for that service are spent; add a payment method at https://platform.sonilo.com/dashboard/billing. Retrying cannot help |
-| `PaymentRequiredError` | 402 `insufficient_balance`, `payment_required` | Top up, then retry |
+| `TrialExhaustedError` | 402 `trial_exhausted` | Free calls for that service are used up; add a payment method at https://platform.sonilo.com/dashboard/billing. Retrying cannot help. Not returned while free calls are off |
+| `PaymentRequiredError` | 402 `insufficient_balance`, `free_credit_model`, `payment_required` | Top up, then retry. `free_credit_model`: the $1 for new accounts does not cover this endpoint |
 | `BadRequestError` | 400 / 413 / 422 | Bad parameters, file too large, over a length cap; `.detail` and `.errors` say which |
 | `RateLimitError` | 429 `rate_limit_exceeded` | Requests per minute: wait a full minute. Concurrency: wait for one of your running tasks to finish |
 | `GenerationError` | | A streamed `generate()` sent an `error` event mid-stream |
@@ -138,5 +138,5 @@ analysis 480 s; audio ducking 360 s per input; dubbing and proofread 300 s.
 
 All of them extend `SoniloError`. `TrialExhaustedError` extends
 `PaymentRequiredError`, so catch it first. `client.account.services()` reports
-the remaining free runs (`trial`) and the account's `rpm_limit` and
+free calls per service (`trial`, normally 0) and the account's `rpm_limit` and
 `concurrency_limit`.

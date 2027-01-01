@@ -135,7 +135,7 @@ The two segment shapes are **not** interchangeable:
 `--variants N` (1-10, default 1) generates that many distinct variants in one request instead of
 one, on `text-to-music`, `video-to-music`, `video-to-video-music`, `video-to-sound`, and
 `video-to-video-sound`. Cost scales linearly — `--variants 3` costs three times a single-variant
-request — and values above 1 are never covered by the free trial.
+request.
 
     sonilo text-to-music --prompt "warm lo-fi piano" --duration 30 --variants 3 --output take.m4a
     # writes take.0.m4a, take.1.m4a, take.2.m4a
@@ -298,8 +298,8 @@ rendered.
   withholds a file.
 - Source videos may be at most 300 seconds long and 300 MB. Billing is per second of video
   multiplied by the number of target languages at $0.001/second, a transcript-only request counts as
-  one, and billing has a 10-second floor; there are 2 free runs — see [Free trial](#free-trial)
-  below.
+  one, and billing has a 10-second floor. The free credit for new accounts does not cover it — see
+  [Free credit](#free-credit) below.
 - `--timeout` defaults to 2700 seconds, the usual default: a proofread job typically finishes in well
   under a minute. If the wait does time out, the task keeps running server-side — resume it with
   `sonilo tasks wait <task-id>`.
@@ -346,39 +346,41 @@ rendered.
   delivered audio with your lines kept verbatim. Each one is written beside its video
   (`clip.es.mp4` -> `clip.es.srt`), and one status line per language is printed. A language whose
   export is blocked still gets its video — only the `.srt` is missing.
-- Billing is per language. The one free run is a **15-second preview** — see
-  [Free trial](#free-trial) below; the preview's message is printed right under the `Wrote …` line.
+- Billing is per language. The free credit for new accounts does not cover it — see
+  [Free credit](#free-credit) below.
 - `--timeout` defaults to 7200 seconds, matching the backend's own ceiling for a dubbing job
   (far longer than other commands' default, since dubbing can run well past the usual
   `tasks wait --timeout 2700`). If the wait still times out, the task keeps running
   server-side — resume watching it with `sonilo tasks wait <task-id>`.
 
-## Free trial
+## Free credit
 
-Accounts created through self-serve signup start with free runs on most endpoints — no card
-required:
+Sign up at [platform.sonilo.com](https://platform.sonilo.com) with a verified
+email and $1 is added to your balance, no card needed. Once per person; limits
+apply.
 
-| Free runs | Endpoints |
-| --- | --- |
-| 2 each | text-to-music, text-to-sfx, audio-ducking, video-analysis, proofread |
-| 1 each | video-to-music, video-to-sfx, video-to-video-music, video-to-video-sfx, video-to-sound, video-to-video-sound |
-| 1, as a 15-second preview | dubbing |
+Until you add money, the credit works for music and sound effects, including
+combined sound and audio ducking. It does not cover video translation
+(`dubbing`), `proofread` or `video-analysis`: those calls return a `402` with the code
+`free_credit_model`, and nothing is charged.
 
-Dubbing bills `video duration × number of languages`, so its free run is a preview rather than a
-full call: the first single-language call without scripts translates only the first 15 seconds
-of the video, at no charge, and prints what the whole video would cost. Several languages,
-scripts, and every call after that are billed.
+There are no free calls per endpoint. Every call is paid from your balance. See
+[Balance and free credit](https://platform.sonilo.com/usage-and-entitlements) for the
+current rules.
 
-The table above is the current default. `sonilo account` prints the live numbers: the account JSON
-goes to stdout, and when the account has a free-trial allowance one summary line goes to stderr:
+`sonilo account` prints the account JSON on stdout. When the response has a
+`trial` field, one summary line goes to stderr:
 
-    Free trial: text-to-music 1/2 left, video-to-music 0/1 left
+    Free trial: text-to-music 0/0 left, video-to-music 0/0 left
 
-Because the summary is on stderr, `sonilo account | jq .trial` still sees clean JSON.
+It counts free calls per service, which are not offered at the moment. `0/0
+left` does not mean a call will fail: it is paid from your balance. Because the
+line is on stderr, `sonilo account | jq .trial` still sees clean JSON.
 
-Once an endpoint's free runs are used up, calls to it bill at the normal rate — or, if the account
-has never been funded, fail with `HTTP 402: ... (trial_exhausted)` until a payment method is added.
-That is the one 402 a retry can never fix.
+If the balance is too low, or the free credit does not cover the command, the
+call fails with `HTTP 402` and the reason. Add money on the
+[billing page](https://platform.sonilo.com/dashboard/billing), then run it
+again.
 
 ## Rate limits
 

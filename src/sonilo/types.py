@@ -23,7 +23,7 @@ Segment) require `end`, must start at 0, and be contiguous; validated server-sid
 
 
 class TrialQuota(TypedDict):
-    """One service's free-trial allowance. `remaining` is already floored at
+    """Free calls for one service. `remaining` is already floored at
     0, so it is safe to compare directly."""
 
     granted: int
@@ -49,10 +49,10 @@ class AccountServices(_AccountServicesRequired, total=False):
     """
 
     trial: Dict[str, TrialQuota]
-    """Free-trial allowance keyed by service (`granted` / `used` /
-    `remaining`). Present only for self-serve accounts, so always treat it as
-    possibly absent; a service missing from the map has no trial allowance
-    rather than an unlimited one."""
+    """Free calls keyed by service (`granted` / `used` / `remaining`). Not
+    offered at the moment, so `remaining` is normally 0; the call is then paid
+    from the balance. Present only for self-serve accounts, so always treat it
+    as possibly absent."""
 
 
 @dataclass
@@ -628,10 +628,9 @@ class DubbingResult:
     JSON of whatever type the pipeline stored, so a count or a loss may be a
     string rather than a number; read them defensively.
 
-    `trial_preview` is present, in every task state, when this run was the
-    account's free preview: a self-serve account's first single-language call
-    without scripts translates only the first 15 seconds of the video, at no
-    charge. It carries `preview_seconds`, `source_duration_seconds`,
+    `trial_preview` is present, in every task state, when the task ran as a
+    free 15-second video translation preview. Free previews are not offered at
+    the moment, so new tasks do not carry it. It carries `preview_seconds`, `source_duration_seconds`,
     `trimmed`, `languages`, `full_video_cost_usd` (what translating the whole
     video would cost) and a ready-made `message`. `duration_seconds` is then
     the preview's length, not the source's. None on every paid run.

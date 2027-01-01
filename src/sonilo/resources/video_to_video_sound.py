@@ -38,8 +38,7 @@ class VideoToVideoSound:
         """`variants_num` (1-10, default 1) generates that many distinct
         variants in one request; the result's `outputs` gets one entry per
         variant, and the top-level output/stem fields stay aliases for
-        `outputs[0]`. Cost scales linearly, and values above 1 are never
-        covered by the free trial. This endpoint is always async, so there
+        `outputs[0]`. Cost scales linearly. This endpoint is always async, so there
         is no mode to auto-select.
         """
         data, files, opened = build_v2s_parts(
