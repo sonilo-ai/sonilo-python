@@ -22,7 +22,7 @@ TOKEN = {
     "key_id": "key-1",
     "account_id": "acct-1",
     "account_name": "Acme",
-    "expires_at": "2026-11-09T04:12:00Z",
+    "expires_at": "2099-11-09T04:12:00Z",
 }
 
 
@@ -180,7 +180,7 @@ def test_login_writes_the_credential_and_reports(capsys):
     assert cred["key_id"] == "key-1"
     assert cred["created_by"].startswith("sonilo-cli-py/")
     assert "Signed in as Acme" in out
-    assert "2026-11-09" in out
+    assert "2099-11-09" in out
     assert "sk-new" not in out  # the key never reaches stdout
 
 
