@@ -6,7 +6,7 @@ import httpx
 import pytest
 import respx
 
-from sonilo_cli.__main__ import main
+from sonilo_cli.__main__ import format_trial_summary, main
 
 BASE = "https://api.sonilo.com"
 
@@ -58,6 +58,35 @@ def test_account_prints_no_summary_without_trial(capsys):
     )
     run(["account"])
     assert capsys.readouterr().err == ""
+
+
+@respx.mock
+def test_account_prints_no_summary_when_no_free_calls_are_granted(capsys):
+    # Accounts get a free credit, not free calls, so every `granted` is 0. A
+    # "0/0 left" line would read as "you cannot use this".
+    services = {
+        "available_services": ["text_to_music"],
+        "trial": {"text_to_music": {"granted": 0, "used": 0, "remaining": 0}},
+    }
+    respx.get(f"{BASE}/v1/account/services").mock(
+        return_value=httpx.Response(200, json=services)
+    )
+    run(["account"])
+    captured = capsys.readouterr()
+    assert json.loads(captured.out) == services
+    assert captured.err == ""
+
+
+def test_trial_summary_leaves_out_services_without_free_calls():
+    assert (
+        format_trial_summary(
+            {
+                "text_to_music": {"granted": 0, "used": 0, "remaining": 0},
+                "video_to_music": {"granted": 1, "used": 1, "remaining": 0},
+            }
+        )
+        == "Free trial: video-to-music 0/1 left"
+    )
 
 
 @respx.mock
