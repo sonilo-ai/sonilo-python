@@ -233,12 +233,13 @@ def build_client(api_key: Optional[str], path: Optional[Path] = None) -> Sonilo:
 
 
 def format_trial_summary(trial: Optional[Dict[str, Any]]) -> Optional[str]:
-    """One-line human summary of the free-trial allowance, e.g.
+    """One-line human summary of the free calls an account was granted, e.g.
     "Free trial: text-to-music 1/2 left, video-to-music 0/1 left".
 
-    Returns None when there is nothing to report — the `trial` field is
-    present only for self-serve accounts, and printing an empty "Free trial:"
-    label would read as a bug.
+    Services with no free calls are left out: accounts get a free credit
+    instead, so `granted` is normally 0, and "0/0 left" would read as "you
+    cannot use this" when the call is simply paid from the balance. Returns
+    None when that leaves nothing to report.
     """
     if not trial:
         return None
@@ -247,8 +248,9 @@ def format_trial_summary(trial: Optional[Dict[str, Any]]) -> Optional[str]:
         # endpoints and the error messages spell them (text-to-music).
         f"{service.replace('_', '-')} {quota['remaining']}/{quota['granted']} left"
         for service, quota in trial.items()
+        if quota["granted"] > 0
     ]
-    return f"Free trial: {', '.join(parts)}"
+    return f"Free trial: {', '.join(parts)}" if parts else None
 
 
 def cmd_account(client: Sonilo, args: argparse.Namespace) -> None:
